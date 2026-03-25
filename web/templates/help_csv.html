@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA Templatizer — Input CSV Format</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #f5f6fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .page-header {
+      margin-bottom: 1.75rem;
+      border-left: 4px solid #2563eb;
+      padding-left: 1rem;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem; }
+    .subtitle { color: #6b7280; font-size: 0.875rem; margin: 0; }
+    .card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin: 0 0 1rem;
+    }
+    h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+      margin: 1.25rem 0 0.4rem;
+    }
+    h3:first-of-type { margin-top: 0; }
+    p { margin: 0 0 0.75rem; line-height: 1.6; color: #374151; }
+    p:last-child { margin-bottom: 0; }
+    pre {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      overflow-x: auto;
+      margin: 0.5rem 0 0.75rem;
+      white-space: pre;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.82em;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 0.1em 0.35em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+    th {
+      text-align: left;
+      padding: 0.4rem 0.6rem;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-weight: 600;
+      color: #374151;
+    }
+    td {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid #e5e7eb;
+      vertical-align: top;
+      color: #374151;
+    }
+    tr:nth-child(even) td { background: #fafafa; }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.1em 0.45em;
+      border-radius: 3px;
+      vertical-align: middle;
+    }
+    .tag-req { background: #fee2e2; color: #991b1b; }
+    .tag-opt { background: #f3f4f6; color: #6b7280; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-decoration: none;
+      margin-bottom: 1.5rem;
+    }
+    .back-link:hover { color: #2563eb; }
+    .note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 4px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.8rem;
+      color: #92400e;
+      margin: 0.5rem 0 0.75rem;
+    }
+    ul {
+      margin: 0.35rem 0 0.75rem;
+      padding-left: 1.25rem;
+      line-height: 1.8;
+      color: #374151;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <a href="{{ url_for('index') }}" class="back-link">← Back to form</a>
+
+  <div class="page-header">
+    <h1>Input CSV Format</h1>
+    <p class="subtitle">How to prepare a valid input file for IA Templatizer</p>
+  </div>
+
+  <!-- BASICS -->
+  <div class="card">
+    <p class="section-header">Basics</p>
+    <p>The input must be a UTF-8 CSV file with a <strong>header row</strong>. Each subsequent row represents one item (or one page of a compound object).</p>
+
+    <table>
+      <tr><th>Column</th><th>Required?</th><th>Description</th></tr>
+      <tr>
+        <td><code>file</code></td>
+        <td><span class="tag tag-req">required*</span></td>
+        <td>Path to the item's primary file. An <code>identifier</code> is derived from the filename if no <code>identifier</code> column is present.</td>
+      </tr>
+      <tr>
+        <td><code>identifier</code></td>
+        <td><span class="tag tag-req">required*</span></td>
+        <td>Pre-existing IA identifier. Required if <code>file</code> is absent.</td>
+      </tr>
+      <tr>
+        <td><code>title</code></td>
+        <td><span class="tag tag-opt">optional</span></td>
+        <td>Item title. Overrides any <code>title</code> default in the template.</td>
+      </tr>
+      <tr>
+        <td><code>date</code></td>
+        <td><span class="tag tag-opt">optional</span></td>
+        <td>Must be <code>YYYY</code>, <code>YYYY-MM</code>, or <code>YYYY-MM-DD</code>. Use <code>x</code> for uncertain digits (<code>19xx</code>, <code>1876-xx</code>).</td>
+      </tr>
+      <tr>
+        <td>Any IA field</td>
+        <td><span class="tag tag-opt">optional</span></td>
+        <td>Values in the CSV override template defaults for that row.</td>
+      </tr>
+    </table>
+    <p>* At least one of <code>file</code> or <code>identifier</code> must be present.</p>
+  </div>
+
+  <!-- STANDARD MODE -->
+  <div class="card">
+    <p class="section-header">Standard mode — file listing</p>
+    <p>Use this when you have a manually prepared spreadsheet with IA field names as column headers.</p>
+    <pre>file,title,date,creator
+photos/team1.jpg,"Hamilton College Baseball, 2002",2002-05-01,Hamilton College
+photos/team2.jpg,"Hamilton College Baseball, 2002",2002-05-01,Hamilton College</pre>
+    <p>Any column not present in the CSV is filled from the template's default values.</p>
+
+    <h3>Multi-value fields</h3>
+    <p>For <code>subject</code> and <code>collection</code>, you can supply values in the CSV using these column name styles:</p>
+    <ul>
+      <li><code>subject</code> — semicolon-delimited string: <code>Baseball; Athletics; Hamilton College</code></li>
+      <li><code>subject[0]</code>, <code>subject[1]</code>, … — pre-indexed columns</li>
+    </ul>
+    <p>Template values are always placed first; deduplicated CSV values follow.</p>
+  </div>
+
+  <!-- MODS PIPELINE MODE -->
+  <div class="card">
+    <p class="section-header">MODS pipeline mode — CONTENTdm export</p>
+    <p>Use this when your CSV comes from a CONTENTdm or MODS export, where column headers are MODS element paths rather than IA field names.</p>
+    <pre>mods_titleinfo_title,mods_origininfo_dateissued,date_full,files,type
+The Youth's Companion,1888-04-19T00:00:00Z,1888-04-19,item123.zip,
+,,,,GraphicalPage</pre>
+    <p>The template's <code>"mapping"</code> section translates these source column names to IA field names. Cell values containing multiple entries are split on the multi-value delimiter (default <code>|@|</code>).</p>
+
+    <h3>Compound objects</h3>
+    <p>If your export has compound-object structure — one item-level row followed by child <code>GraphicalPage</code> rows — check <strong>Flatten compound objects</strong> on the form. The child rows must have:</p>
+    <ul>
+      <li>A <code>type</code> column (or whichever column is set as <em>Type column</em> on the form) with the value <code>GraphicalPage</code>.</li>
+      <li>A file/image path in the images column.</li>
+      <li>A sequence number in the sequence column (used to order pages).</li>
+    </ul>
+    <p>All other columns for child rows should be blank.</p>
+
+    <h3>Multi-value delimiter</h3>
+    <p>Cells containing multiple values use a separator string. The default is <code>|@|</code>. Change the <em>Multi-value delimiter</em> field on the form if your export uses a different separator.</p>
+  </div>
+
+  <!-- COMMON ISSUES -->
+  <div class="card">
+    <p class="section-header">Common issues</p>
+    <div class="note">Save your spreadsheet as <strong>CSV UTF-8</strong> (not Excel .xlsx). In Excel: File → Save As → CSV UTF-8 (Comma delimited).</div>
+    <table>
+      <tr><th>Symptom</th><th>Likely cause</th></tr>
+      <tr><td>Processing error on upload</td><td>File is not a valid CSV, or is saved as .xlsx.</td></tr>
+      <tr><td>Warning about missing mapping column</td><td>Column name in the template mapping doesn't exactly match the CSV header (check for extra spaces or different capitalisation).</td></tr>
+      <tr><td>Date warning in results</td><td>Date values don't match <code>YYYY</code>, <code>YYYY-MM</code>, or <code>YYYY-MM-DD</code> format.</td></tr>
+      <tr><td>Pages out of sequence</td><td>The sequence column name in the CSV doesn't match the <em>Sequence column</em> option on the form (default: <code>sequence_id</code>).</td></tr>
+      <tr><td>Output rows fewer than input rows</td><td>Compound object child rows are merged into their parent during flattening — this is correct behaviour.</td></tr>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

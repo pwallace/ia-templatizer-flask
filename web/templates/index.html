@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA Templatizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #f5f6fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .page-header {
+      margin-bottom: 1.75rem;
+      border-left: 4px solid #2563eb;
+      padding-left: 1rem;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem; }
+    .subtitle { color: #6b7280; font-size: 0.875rem; margin: 0; }
+    .card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin: 0 0 1rem;
+    }
+    .form-row { margin-bottom: 0.875rem; }
+    .form-row:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 0.3rem;
+    }
+    .label-hint { font-weight: 400; color: #9ca3af; }
+    select, input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      background: white;
+      color: #111827;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    input[type="file"] { padding: 0.35rem 0.65rem; cursor: pointer; }
+    .or-row {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin: 0.5rem 0;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 15px; height: 15px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+      accent-color: #2563eb;
+    }
+    .checkbox-text { font-size: 0.875rem; color: #374151; font-weight: 500; }
+    .checkbox-hint { font-size: 0.75rem; color: #9ca3af; margin-top: 0.1rem; }
+    details { border: 1px solid #e5e7eb; border-radius: 4px; }
+    summary {
+      padding: 0.6rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #6b7280;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: '▶  '; font-size: 0.65rem; }
+    details[open] summary::before { content: '▼  '; }
+    .adv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem 1.25rem;
+      padding: 0.75rem 0.75rem 1rem;
+      border-top: 1px solid #e5e7eb;
+    }
+    .full-col { grid-column: 1 / -1; }
+    .actions { margin-top: 0.5rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.25rem;
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+      font-size: 0.875rem;
+    }
+    .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .help-link {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #6b7280;
+      text-decoration: none;
+      margin-left: 0.45rem;
+    }
+    .help-link:hover { color: #2563eb; text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="page-header">
+    <h1>IA Templatizer</h1>
+    <p class="subtitle">Apply a metadata template to a MODS/IA CSV for Internet Archive ingest.</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('process') }}" enctype="multipart/form-data">
+
+    <!-- TEMPLATE -->
+    <div class="card">
+      <p class="section-header">Template</p>
+      <div class="form-row">
+        <label for="template_name">Built-in template</label>
+        <select name="template_name" id="template_name">
+          <option value="">— select —</option>
+          {% for tpl in templates %}
+            <option value="{{ tpl }}">{{ tpl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="or-row">or upload a custom template</div>
+      <div class="form-row">
+        <label for="template_file">
+          Custom template <span class="label-hint">(.json)</span>
+          <a href="/help/template" target="_blank" class="help-link">format help ↗</a>
+        </label>
+        <input type="file" name="template_file" id="template_file" accept=".json">
+      </div>
+    </div>
+
+    <!-- INPUT FILES -->
+    <div class="card">
+      <p class="section-header">Input</p>
+      <div class="form-row">
+        <label for="csv_file">
+          Input CSV <span style="color:#ef4444">*</span>
+          <a href="/help/csv" target="_blank" class="help-link">format help ↗</a>
+        </label>
+        <input type="file" name="csv_file" id="csv_file" accept=".csv" required>
+      </div>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="card">
+      <p class="section-header">Options</p>
+
+      <div class="checkbox-row">
+        <input type="checkbox" name="expand_dirs" id="expand_dirs">
+        <div>
+          <div class="checkbox-text">Expand directories</div>
+          <div class="checkbox-hint">Expand directory file paths into one row per file.</div>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" name="flatten" id="flatten">
+        <div>
+          <div class="checkbox-text">Flatten compound objects</div>
+          <div class="checkbox-hint">Merge child page rows into parent item rows (for MODS compound objects).</div>
+        </div>
+      </div>
+
+      <details id="adv-details">
+        <summary>Advanced options</summary>
+        <div class="adv-grid">
+          <div class="form-row">
+            <label for="page_type">Page type value</label>
+            <input type="text" name="page_type" id="page_type" value="GraphicalPage">
+          </div>
+          <div class="form-row">
+            <label for="images_col">Images column</label>
+            <input type="text" name="images_col" id="images_col" value="images">
+          </div>
+          <div class="form-row full-col">
+            <label for="sequence_col">Sequence column</label>
+            <input type="text" name="sequence_col" id="sequence_col" value="sequence_id">
+          </div>
+        </div>
+      </details>
+
+      <div class="form-row" style="margin-top: 1rem;">
+        <label for="delimiter">Multi-value delimiter</label>
+        <input type="text" name="delimiter" id="delimiter" value="|@|">
+      </div>
+
+      <div class="form-row">
+        <label for="type_col">Type column</label>
+        <input type="text" name="type_col" id="type_col" value="type">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Process CSV →</button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  const sel    = document.getElementById('template_name');
+  const tplFil = document.getElementById('template_file');
+  const advDet = document.getElementById('adv-details');
+
+  function applyOptions(opts) {
+    if (opts.flatten !== undefined) {
+      document.getElementById('flatten').checked = Boolean(opts.flatten);
+    }
+    const mainFields = { delimiter: 'delimiter', type_col: 'type_col' };
+    const advFields  = { page_type: 'page_type', images_col: 'images_col', sequence_col: 'sequence_col' };
+    for (const [key, id] of Object.entries(mainFields)) {
+      if (opts[key] != null) document.getElementById(id).value = opts[key];
+    }
+    let hasAdv = false;
+    for (const [key, id] of Object.entries(advFields)) {
+      if (opts[key] != null) {
+        const el = document.getElementById(id);
+        if (opts[key] !== el.value) hasAdv = true;
+        el.value = opts[key];
+      }
+    }
+  }
+
+  sel.addEventListener('change', function () {
+    if (!this.value) return;
+    tplFil.value = '';  // clear custom upload when picking built-in
+    fetch('/api/template-options/' + encodeURIComponent(this.value))
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(applyOptions)
+      .catch(() => {});
+  });
+
+  tplFil.addEventListener('change', function () {
+    if (this.files.length > 0) sel.value = '';  // clear dropdown when uploading custom
+  });
+</script>
+
+</body>
+</html>

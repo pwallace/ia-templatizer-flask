@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA Templatizer — Template Format</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #f5f6fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .page-header {
+      margin-bottom: 1.75rem;
+      border-left: 4px solid #2563eb;
+      padding-left: 1rem;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.25rem; }
+    .subtitle { color: #6b7280; font-size: 0.875rem; margin: 0; }
+    .card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin: 0 0 1rem;
+    }
+    h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem;
+      color: #111827;
+    }
+    h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+      margin: 1.25rem 0 0.4rem;
+    }
+    p { margin: 0 0 0.75rem; line-height: 1.6; color: #374151; }
+    p:last-child { margin-bottom: 0; }
+    pre {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      overflow-x: auto;
+      margin: 0.5rem 0 0.75rem;
+      white-space: pre;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.82em;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 0.1em 0.35em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+    th {
+      text-align: left;
+      padding: 0.4rem 0.6rem;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-weight: 600;
+      color: #374151;
+    }
+    td {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid #e5e7eb;
+      vertical-align: top;
+      color: #374151;
+    }
+    tr:nth-child(even) td { background: #fafafa; }
+    .req { color: #b91c1c; font-weight: 700; }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.1em 0.45em;
+      border-radius: 3px;
+      vertical-align: middle;
+    }
+    .tag-req { background: #fee2e2; color: #991b1b; }
+    .tag-rec { background: #dbeafe; color: #1e40af; }
+    .tag-ctrl { background: #f3f4f6; color: #6b7280; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-decoration: none;
+      margin-bottom: 1.5rem;
+    }
+    .back-link:hover { color: #2563eb; }
+    .note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 4px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.8rem;
+      color: #92400e;
+      margin: 0.5rem 0 0.75rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <a href="{{ url_for('index') }}" class="back-link">← Back to form</a>
+
+  <div class="page-header">
+    <h1>Template Format</h1>
+    <p class="subtitle">How to create a valid IA Templatizer template file (.json)</p>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="card">
+    <p class="section-header">Overview</p>
+    <p>A template is a JSON file that supplies default metadata values for every row in your input CSV. Two formats are supported — <strong>flat</strong> (simple key/value defaults) and <strong>combined</strong> (defaults + MODS column mapping + runtime options in one file).</p>
+    <p>The format is detected automatically. Both are valid JSON files with a <code>.json</code> extension.</p>
+  </div>
+
+  <!-- FLAT FORMAT -->
+  <div class="card">
+    <p class="section-header">Flat format</p>
+    <p>Use this format when your input CSV already uses IA field names (e.g. a manually prepared file listing). All keys are metadata field names written directly at the top level.</p>
+    <pre>{
+  "identifier-prefix": "hamilton",
+  "mediatype": "image",
+  "collection": ["hamilton"],
+  "creator": "Hamilton College",
+  "rights-statement": "http://rightsstatements.org/vocab/NKC/1.0/",
+  "subject": ["Hamilton College", "Photographs"],
+  "notes": "Digitized by LITS Digital Collections, Hamilton College"
+}</pre>
+
+    <h3>Required field</h3>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td><code>subject</code> <span class="tag tag-req">required</span></td><td>Must be a JSON list (may be empty: <code>[]</code>).</td></tr>
+    </table>
+
+    <h3>Common metadata fields</h3>
+    <table>
+      <tr><th>Field</th><th>Valid values / notes</th></tr>
+      <tr><td><code>mediatype</code></td><td><code>image</code>, <code>texts</code>, <code>audio</code>, <code>movies</code>, <code>software</code>, <code>data</code>, or <code>DETECT</code> (auto-detect from file extension)</td></tr>
+      <tr><td><code>collection</code></td><td>List of collection identifiers, e.g. <code>["hamilton"]</code></td></tr>
+      <tr><td><code>creator</code></td><td>String. Single value only (not a list).</td></tr>
+      <tr><td><code>title</code></td><td>Default title (usually left blank; filled from input CSV).</td></tr>
+      <tr><td><code>date</code></td><td><code>YYYY</code>, <code>YYYY-MM</code>, or <code>YYYY-MM-DD</code>. Use <code>x</code> for uncertain digits (<code>19xx</code>).</td></tr>
+      <tr><td><code>rights-statement</code></td><td>Must be a <code>rightsstatements.org/vocab/</code> URL.</td></tr>
+      <tr><td><code>licenseurl</code></td><td>Must be a <code>creativecommons.org</code> URL.</td></tr>
+      <tr><td><code>notes</code></td><td>Free text. Appears in IA item description.</td></tr>
+      <tr><td><code>language</code></td><td>ISO 639-1/3 language code, e.g. <code>eng</code>.</td></tr>
+      <tr><td><code>inclusive-description-statement</code></td><td>Must be a valid <code>https://</code> URL.</td></tr>
+    </table>
+
+    <p>Any field whose value is a list is treated as a <strong>repeatable field</strong> — its values are expanded into indexed columns (<code>subject[0]</code>, <code>subject[1]</code>, …) in the output, with template values first, followed by deduplicated values from the input CSV.</p>
+
+    <h3>Control fields <span class="tag tag-ctrl">never written to output</span></h3>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td><code>identifier-prefix</code></td><td>Prepended to every generated identifier. E.g. <code>"hamilton"</code>.</td></tr>
+      <tr><td><code>identifier-date</code></td><td>Date string to embed in identifiers, or <code>"TRUE"</code> to use each row's <code>date</code> value.</td></tr>
+      <tr><td><code>identifier-basename</code></td><td>Replaces the file-derived part of the identifier with a fixed string.</td></tr>
+      <tr><td><code>related-url-base</code></td><td>Base URL for auto-generating a <code>related[0]</code> link. Append a UUID from <code>related-url-col</code>. Must be <code>https://…</code>.</td></tr>
+      <tr><td><code>related-url-col</code></td><td>Source column containing the UUID to append to <code>related-url-base</code>. Default: <code>node_uuid</code>.</td></tr>
+    </table>
+  </div>
+
+  <!-- COMBINED FORMAT -->
+  <div class="card">
+    <p class="section-header">Combined format</p>
+    <p>Use this format for MODS/CONTENTdm workflows. The template is self-contained — it embeds the column mapping and runtime options so no additional configuration is needed on the form.</p>
+    <pre>{
+  "defaults": {
+    "mediatype": "texts",
+    "collection": ["hamilton"],
+    "rights-statement": "http://rightsstatements.org/vocab/NKC/1.0/",
+    "subject": ["Hamilton College", "Communal societies"],
+    "notes": "Digitized by LITS Digital Collections, Hamilton College"
+  },
+  "mapping": {
+    "mods_identifier_local": "identifier",
+    "files": "file",
+    "mods_titleinfo_title": "title",
+    "mods_origininfo_dateissued": "date",
+    "date_full": "!date",
+    "mods_subject_topic": "subject",
+    "mods_accesscondition_use_and_reproduction": "rights-statement"
+  },
+  "options": {
+    "flatten": false,
+    "images_col": "files",
+    "delimiter": "|@|"
+  }
+}</pre>
+
+    <p>The <code>"defaults"</code> section accepts all the same fields as the flat format (including control fields). <code>"subject"</code> is still required.</p>
+
+    <h3>Mapping section</h3>
+    <p>Each key is a source CSV column name. Each value is an IA field name (or a list of two field names if the source maps to multiple targets).</p>
+    <table>
+      <tr><th>Example entry</th><th>Meaning</th></tr>
+      <tr><td><code>"mods_titleinfo_title": "title"</code></td><td>Map source column → <code>title</code></td></tr>
+      <tr><td><code>"mods_genre": ["genre", "subject"]</code></td><td>Map source column → both <code>genre</code> and <code>subject</code></td></tr>
+      <tr><td><code>"date_full": "!date"</code></td><td>Map source column → <code>date</code>, <strong>replacing</strong> any value already collected for <code>date</code></td></tr>
+    </table>
+    <p>The <code>!</code> prefix on a target field name replaces previously collected values for that field instead of appending. Use it when a later, more authoritative source should win (e.g. a human-readable date overriding a raw ISO timestamp).</p>
+
+    <h3>Options section</h3>
+    <table>
+      <tr><th>Key</th><th>Default</th><th>Description</th></tr>
+      <tr><td><code>flatten</code></td><td><code>false</code></td><td>Flatten compound objects before processing.</td></tr>
+      <tr><td><code>delimiter</code></td><td><code>|@|</code></td><td>Multi-value delimiter in source cells.</td></tr>
+      <tr><td><code>images_col</code></td><td><code>images</code></td><td>Column containing the image/file path.</td></tr>
+      <tr><td><code>type_col</code></td><td><code>type</code></td><td>Column identifying row type (used during flattening).</td></tr>
+      <tr><td><code>page_type</code></td><td><code>GraphicalPage</code></td><td>Value in <code>type_col</code> that marks a child page row.</td></tr>
+      <tr><td><code>sequence_col</code></td><td><code>sequence_id</code></td><td>Column with page sequence number (for ordering during flattening).</td></tr>
+    </table>
+    <p>Options set here pre-fill the form when this template is selected. Any field you change on the form overrides the template value at processing time.</p>
+  </div>
+
+  <!-- TIPS -->
+  <div class="card">
+    <p class="section-header">Tips</p>
+    <div class="note">The JSON must be valid — use a validator such as <a href="https://jsonlint.com/" target="_blank" rel="noopener">jsonlint.com</a> if you get a "Could not load template" error.</div>
+    <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; line-height: 1.8; color: #374151; font-size: 0.875rem;">
+      <li>Copy an existing built-in template as your starting point.</li>
+      <li>Use the combined format for MODS workflows — it keeps everything in one file.</li>
+      <li>All list fields are repeatable; single-value fields (like <code>creator</code>) should be strings, not lists.</li>
+      <li>Control fields (<code>identifier-prefix</code>, etc.) are silently excluded from the output CSV.</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>
