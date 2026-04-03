@@ -56,7 +56,9 @@ def run_templatizer(
     type_col="type",
     page_type="GraphicalPage",
     images_col="images",
+    file_columns=None,
     sequence_col="sequence_id",
+    drop_child_pages=None,
 ):
     """
     Run the ia-templatizer processing pipeline.
@@ -81,10 +83,19 @@ def run_templatizer(
         Column that identifies row type for flattening (default "type").
     page_type : str
         Type value identifying child/page rows (default "GraphicalPage").
-    images_col : str
-        Column holding image file path (default "images").
+    images_col : str or list
+        Column(s) holding image/file path (default "images"). Legacy single-column name.
+    file_columns : list or None
+        Ordered list of candidate file-column names. Takes precedence over
+        ``images_col`` when provided.
     sequence_col : str
         Column with page sequence number (default "sequence_id").
+    drop_child_pages : bool or None
+        When True, drop child page rows and keep only parent item rows
+        (Archipelago-style). When False, attach first page image to parent
+        and emit continuation rows (legacy MODS behaviour). When None, the
+        value from the template ``"options"`` section is used; if that is
+        also absent, defaults to True.
 
     Returns
     -------
@@ -93,8 +104,41 @@ def run_templatizer(
     """
     log = []
 
-    template, embedded_mapping, _embedded_options = load_template(template_path)
+    template, embedded_mapping, embedded_options = load_template(template_path)
     _validate_metadata_fields(template, context="template")
+
+    # Apply embedded options as fallback for any param still at its sentinel value.
+    eo = embedded_options or {}
+    if delimiter == "|@|" and "delimiter" in eo:
+        delimiter = eo["delimiter"]
+    if not do_flatten and eo.get("flatten"):
+        do_flatten = True
+    if type_col == "type" and "type_col" in eo:
+        type_col = eo["type_col"]
+    if page_type == "GraphicalPage" and "page_type" in eo:
+        page_type = eo["page_type"]
+    if sequence_col == "sequence_id" and "sequence_col" in eo:
+        sequence_col = eo["sequence_col"]
+    # file_columns / images_col from embedded options (only when caller didn't pass them)
+    if file_columns is None and "file_columns" in eo:
+        file_columns = eo["file_columns"]
+    if images_col == "images" and "images_col" in eo:
+        images_col = eo["images_col"]
+    # drop_child_pages: caller value (explicit bool) takes precedence; fall back
+    # to template option; then default to True.
+    if drop_child_pages is None:
+        if "drop_child_pages" in eo:
+            drop_child_pages = bool(eo["drop_child_pages"])
+        else:
+            drop_child_pages = True
+
+    # Normalise to a single list used by both flatten and mapping steps.
+    if file_columns:
+        final_file_columns = list(file_columns) if not isinstance(file_columns, list) else file_columns
+    elif isinstance(images_col, list):
+        final_file_columns = images_col
+    else:
+        final_file_columns = [images_col]
 
     # Related URL derivation config (from template defaults)
     related_url_base = template.get("related-url-base", "").strip()
@@ -125,8 +169,9 @@ def run_templatizer(
             raw_fieldnames,
             type_col=type_col,
             page_type=page_type,
-            images_col=images_col,
+            images_col=final_file_columns,
             sequence_col=sequence_col,
+            drop_child_pages=drop_child_pages,
         )
         n_item = sum(1 for r in raw_rows if r.get(type_col, "").strip())
         n_image = len(raw_rows) - n_item
@@ -147,7 +192,7 @@ def run_templatizer(
         bucket_rows = apply_mapping(
             raw_rows,
             column_mapping,
-            images_col=images_col,
+            images_col=final_file_columns,
             delimiter=delimiter,
             source_fieldnames=raw_fieldnames,
         )

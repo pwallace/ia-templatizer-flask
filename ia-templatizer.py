@@ -62,7 +62,9 @@ def main():
     type_col      = None
     page_type     = None
     images_col    = None
+    file_columns  = None
     sequence_col  = None
+    drop_child_pages = None   # None means "defer to template / default"
     expand_dirs   = False
     flags         = []
 
@@ -94,6 +96,11 @@ def main():
             if i >= len(raw_args):
                 print(f"Error: '{arg}' requires a value."); sys.exit(1)
             images_col = raw_args[i]
+        elif arg == "--file-columns":
+            i += 1
+            if i >= len(raw_args):
+                print(f"Error: '{arg}' requires a value."); sys.exit(1)
+            file_columns = [s.strip() for s in raw_args[i].split(',') if s.strip()]
         elif arg == "--sequence-col":
             i += 1
             if i >= len(raw_args):
@@ -102,6 +109,12 @@ def main():
         elif arg == "--flatten":
             do_flatten = True
             flags.append(arg)
+        elif arg == "--drop-child-pages":
+            drop_child_pages = True
+            flags.append(arg)
+        elif arg == "--keep-child-pages":
+            drop_child_pages = False
+            flags.append(arg)
         elif arg in ("--expand-directories", "-E"):
             expand_dirs = True
             flags.append(arg)
@@ -109,26 +122,31 @@ def main():
             flags.append(arg)
         i += 1
 
-    allowed_flags = {"--expand-directories", "-E", "--flatten"}
+    allowed_flags = {"--expand-directories", "-E", "--flatten", "--drop-child-pages", "--keep-child-pages"}
     for flag in flags:
         if flag not in allowed_flags:
             print(f"Error: Unknown flag '{flag}'")
             print(
                 f"Allowed flags/options: {', '.join(sorted(allowed_flags))}, "
                 "--mapping FILE, --delimiter STR, --type-col COL, --page-type VAL, "
-                "--images-col COL, --sequence-col COL"
+                "--file-columns COLS, --images-col COL, --sequence-col COL"
             )
             sys.exit(1)
 
-    # Load template once to resolve embedded_options as defaults for any unset params
+    # Resolve embedded_options as defaults for any unset params.  processor.py
+    # also does this internally, but we need it here to auto-enable flatten.
     _, _, embedded_options = load_template(template_path)
     eo = embedded_options or {}
+    if do_flatten   is None: do_flatten   = eo.get("flatten",      False)
     if delimiter    is None: delimiter    = eo.get("delimiter",    "|@|")
-    if do_flatten   is None: do_flatten   = eo.get("flatten",       False)
-    if type_col     is None: type_col     = eo.get("type_col",      "type")
-    if page_type    is None: page_type    = eo.get("page_type",     "GraphicalPage")
-    if images_col   is None: images_col   = eo.get("images_col",    "images")
-    if sequence_col is None: sequence_col = eo.get("sequence_col",  "sequence_id")
+    if type_col     is None: type_col     = eo.get("type_col",     "type")
+    if page_type    is None: page_type    = eo.get("page_type",    "GraphicalPage")
+    if images_col   is None: images_col   = eo.get("images_col",   "images")
+    if file_columns is None and "file_columns" in eo:
+        file_columns = eo["file_columns"]
+    if sequence_col is None: sequence_col = eo.get("sequence_col", "sequence_id")
+    # drop_child_pages: CLI explicit value takes priority; else defer to processor
+    # (which will read the template value and default to True if absent).
 
     log = run_templatizer(
         template_path=template_path,
@@ -141,7 +159,9 @@ def main():
         type_col=type_col,
         page_type=page_type,
         images_col=images_col,
+        file_columns=file_columns,
         sequence_col=sequence_col,
+        drop_child_pages=drop_child_pages,
     )
     for line in log:
         print(line)

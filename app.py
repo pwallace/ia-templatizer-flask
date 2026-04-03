@@ -80,8 +80,18 @@ def process():
     delimiter = request.form.get("delimiter", "") or "|@|"
     type_col = request.form.get("type_col", "") or "type"
     page_type = request.form.get("page_type", "") or "GraphicalPage"
-    images_col = request.form.get("images_col", "") or "images"
     sequence_col = request.form.get("sequence_col", "") or "sequence_id"
+    # file_columns: comma-separated string from the form → list
+    _fc_raw = request.form.get("file_columns", "").strip()
+    file_columns = [s.strip() for s in _fc_raw.split(",") if s.strip()] if _fc_raw else None
+    # drop_child_pages: tri-state checkbox (true/false/absent = defer to template)
+    _dcp_raw = request.form.get("drop_child_pages", "")
+    if _dcp_raw == "true":
+        drop_child_pages = True
+    elif _dcp_raw == "false":
+        drop_child_pages = False
+    else:
+        drop_child_pages = None  # let processor.py + template decide
 
     with tempfile.TemporaryDirectory() as tmpdir:
         # Resolve template path
@@ -140,8 +150,9 @@ def process():
                     expand_dirs=expand_dirs,
                     type_col=type_col,
                     page_type=page_type,
-                    images_col=images_col,
+                    file_columns=file_columns,
                     sequence_col=sequence_col,
+                    drop_child_pages=drop_child_pages,
                 )
                 caught_warnings = [str(warning.message) for warning in w]
         except Exception as e:

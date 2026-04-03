@@ -213,6 +213,15 @@
         </div>
       </div>
 
+      <div id="drop-child-pages-row" class="checkbox-row" style="margin-left: 1.5rem; display: none;">
+        <input type="checkbox" name="drop_child_pages_check" id="drop_child_pages_check">
+        <input type="hidden" name="drop_child_pages" id="drop_child_pages" value="">
+        <div>
+          <div class="checkbox-text">Drop child page rows</div>
+          <div class="checkbox-hint">Keep only parent item rows (Archipelago-style). Uncheck to emit continuation rows instead (legacy MODS).</div>
+        </div>
+      </div>
+
       <details id="adv-details">
         <summary>Advanced options</summary>
         <div class="adv-grid">
@@ -221,8 +230,8 @@
             <input type="text" name="page_type" id="page_type" value="GraphicalPage">
           </div>
           <div class="form-row">
-            <label for="images_col">Images column</label>
-            <input type="text" name="images_col" id="images_col" value="images">
+            <label for="file_columns">File column(s) <span class="label-hint">comma-separated</span></label>
+            <input type="text" name="file_columns" id="file_columns" value="images">
           </div>
           <div class="form-row full-col">
             <label for="sequence_col">Sequence column</label>
@@ -241,8 +250,6 @@
         <input type="text" name="type_col" id="type_col" value="type">
       </div>
     </div>
-
-    <div class="actions">
       <button type="submit" class="btn btn-primary">Process CSV →</button>
     </div>
 
@@ -250,19 +257,40 @@
 </div>
 
 <script>
-  const sel    = document.getElementById('template_name');
-  const tplFil = document.getElementById('template_file');
-  const advDet = document.getElementById('adv-details');
+  const sel      = document.getElementById('template_name');
+  const tplFil   = document.getElementById('template_file');
+  const flattenEl = document.getElementById('flatten');
+  const dcpRow   = document.getElementById('drop-child-pages-row');
+  const dcpCheck = document.getElementById('drop_child_pages_check');
+  const dcpHidden= document.getElementById('drop_child_pages');
+
+  // Show/hide the drop-child-pages sub-option when flatten is toggled
+  function syncDcpVisibility() {
+    dcpRow.style.display = flattenEl.checked ? '' : 'none';
+  }
+  flattenEl.addEventListener('change', syncDcpVisibility);
+
+  // Keep the hidden field in sync with the checkbox state
+  dcpCheck.addEventListener('change', function () {
+    dcpHidden.value = this.checked ? 'true' : 'false';
+  });
 
   function applyOptions(opts) {
     if (opts.flatten !== undefined) {
-      document.getElementById('flatten').checked = Boolean(opts.flatten);
+      flattenEl.checked = Boolean(opts.flatten);
+      syncDcpVisibility();
+    }
+    // drop_child_pages from template
+    if (opts.drop_child_pages !== undefined) {
+      dcpCheck.checked = Boolean(opts.drop_child_pages);
+      dcpHidden.value  = opts.drop_child_pages ? 'true' : 'false';
     }
     const mainFields = { delimiter: 'delimiter', type_col: 'type_col' };
-    const advFields  = { page_type: 'page_type', images_col: 'images_col', sequence_col: 'sequence_col' };
     for (const [key, id] of Object.entries(mainFields)) {
       if (opts[key] != null) document.getElementById(id).value = opts[key];
     }
+    // Advanced fields: file_columns may be an array or a string
+    const advFields = { page_type: 'page_type', sequence_col: 'sequence_col' };
     let hasAdv = false;
     for (const [key, id] of Object.entries(advFields)) {
       if (opts[key] != null) {
@@ -271,6 +299,16 @@
         el.value = opts[key];
       }
     }
+    // file_columns: template stores as array; UI shows comma-separated string
+    if (opts.file_columns != null) {
+      const el = document.getElementById('file_columns');
+      const val = Array.isArray(opts.file_columns)
+        ? opts.file_columns.join(', ')
+        : String(opts.file_columns);
+      if (val !== el.value) hasAdv = true;
+      el.value = val;
+    }
+    if (hasAdv) document.getElementById('adv-details').open = true;
   }
 
   sel.addEventListener('change', function () {
